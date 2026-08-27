@@ -2041,9 +2041,16 @@ void BinaryAndJsonConformanceSuiteImpl<MessageType>::RunAllTests() {
             {delim("Hello world!"), delim("Hello world!")},
             {delim("\'\"\?\\\a\b\f\n\r\t\v"),
              delim("\'\"\?\\\a\b\f\n\r\t\v")},       // escape
+#ifdef _WIN32
+            {delim("\xe8\xb0\xb7\xe6\xad\x8c"),
+             delim("\xe8\xb0\xb7\xe6\xad\x8c")},     // unicode escape
+            {delim("\xe8\xb0\xb7\xe6\xad\x8c"),
+             delim("\xe8\xb0\xb7\xe6\xad\x8c")},     // lowercase unicode
+#else
             {delim("谷歌"), delim("谷歌")},          // Google in Chinese
             {delim("\u8C37\u6B4C"), delim("谷歌")},  // unicode escape
             {delim("\u8c37\u6b4c"), delim("谷歌")},  // lowercase unicode
+#endif
             {delim("\xF0\x9F\x98\x81"),
              delim("\xF0\x9F\x98\x81")},  // emoji: 😁
         });
@@ -2662,8 +2669,14 @@ void BinaryAndJsonConformanceSuiteImpl<
                             REQUIRED, R"({"optionalInt32": "12 34"})");
   ExpectParseFailureForJson("Int32FieldStringValuePartiallyNumericComma",
                             REQUIRED, R"({"optionalInt32": "12,34"})");
+#ifdef _WIN32
+  ExpectParseFailureForJson(
+      "Int32FieldStringValuePartiallyNumericUnicode", REQUIRED,
+      "{\"optionalInt32\": \"12\xe8\xb0\xb7\xe6\xad\x8c" "34\"}");
+#else
   ExpectParseFailureForJson("Int32FieldStringValuePartiallyNumericUnicode",
                             REQUIRED, R"({"optionalInt32": "12谷歌34"})");
+#endif
   ExpectParseFailureForJson("Int32FieldStringValueNonNumeric", REQUIRED,
                             R"({"optionalInt32": "abc"})");
 
@@ -2823,8 +2836,14 @@ void BinaryAndJsonConformanceSuiteImpl<
                             REQUIRED, R"({"optionalFloat": "12 34"})");
   ExpectParseFailureForJson("FloatFieldStringValuePartiallyNumericComma",
                             REQUIRED, R"({"optionalFloat": "12,34"})");
+#ifdef _WIN32
+  ExpectParseFailureForJson(
+      "FloatFieldStringValuePartiallyNumericUnicode", REQUIRED,
+      "{\"optionalFloat\": \"12\xe8\xb0\xb7\xe6\xad\x8c" "34\"}");
+#else
   ExpectParseFailureForJson("FloatFieldStringValuePartiallyNumericUnicode",
                             REQUIRED, R"({"optionalFloat": "12谷歌34"})");
+#endif
 
   // Parser reject boolean values for float fields.
   ExpectParseFailureForJson("FloatFieldTrueValue", REQUIRED,
@@ -2957,19 +2976,32 @@ void BinaryAndJsonConformanceSuiteImpl<
   RunValidJsonTest("StringField", REQUIRED,
                    R"({"optionalString": "Hello world!"})",
                    R"(optional_string: "Hello world!")");
+#ifdef _WIN32
   RunValidJsonTest("StringFieldUnicode", REQUIRED,
                    // Google in Chinese.
-                   R"({"optionalString": "谷歌"})",
-                   R"(optional_string: "谷歌")");
-  RunValidJsonTest("StringFieldEscape", REQUIRED,
-                   R"({"optionalString": "\"\\\/\b\f\n\r\t"})",
-                   R"(optional_string: "\"\\/\b\f\n\r\t")");
+                   "{\"optionalString\": \"\xe8\xb0\xb7\xe6\xad\x8c\"}",
+                   R"(optional_string: "\xe8\xb0\xb7\xe6\xad\x8c")");
+  RunValidJsonTest("StringFieldUnicodeEscape", REQUIRED,
+                   R"({"optionalString": "\u8C37\u6B4C"})",
+                   R"(optional_string: "\xe8\xb0\xb7\xe6\xad\x8c")");
+  RunValidJsonTest("StringFieldUnicodeEscapeWithLowercaseHexLetters", REQUIRED,
+                   R"({"optionalString": "\u8c37\u6b4c"})",
+                   R"(optional_string: "\xe8\xb0\xb7\xe6\xad\x8c")");
+#else
   RunValidJsonTest("StringFieldUnicodeEscape", REQUIRED,
                    R"({"optionalString": "\u8C37\u6B4C"})",
                    R"(optional_string: "谷歌")");
   RunValidJsonTest("StringFieldUnicodeEscapeWithLowercaseHexLetters", REQUIRED,
                    R"({"optionalString": "\u8c37\u6b4c"})",
                    R"(optional_string: "谷歌")");
+  RunValidJsonTest("StringFieldUnicode", REQUIRED,
+                   // Google in Chinese.
+                   R"({"optionalString": "谷歌"})",
+                   R"(optional_string: "谷歌")");
+#endif
+  RunValidJsonTest("StringFieldEscape", REQUIRED,
+                   R"({"optionalString": "\"\\\/\b\f\n\r\t"})",
+                   R"(optional_string: "\"\\/\b\f\n\r\t")");
   RunValidJsonTest(
       "StringFieldSurrogatePair", REQUIRED,
       // The character is an emoji: grinning face with smiling eyes. 😁
